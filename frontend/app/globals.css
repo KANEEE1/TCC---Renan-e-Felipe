@@ -23,3 +23,8 @@ a {
   color: inherit;
   text-decoration: none;
 }
+
+/* O Tailwind v4 parou de forçar cursor: pointer em <button> (Preflight antigo fazia isso). */
+button:not(:disabled) {
+  cursor: pointer;
+}

@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { CalendarDays } from "lucide-react";
+import { useDateMask } from "@/components/ui/date-input";
 
 // Datas "YYYY-MM-DD" são tratadas sem fuso (split), nunca via new Date(string).
 export function parseIsoDate(iso: string) {
@@ -41,10 +42,11 @@ function DateField({
   onChange: (value: string | null) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const { text, handleChange, handleBlur } = useDateMask(value ?? "", (iso) => onChange(iso || null));
 
   return (
     <label
-      className="group flex cursor-pointer flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white p-4 transition-colors focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-100 hover:border-teal-300"
+      className="group relative flex cursor-pointer flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white p-4 transition-colors focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-100 hover:border-teal-300"
       // Abre o seletor nativo ao tocar em qualquer parte do campo (onde o navegador suporta).
       onClick={() => inputRef.current?.showPicker?.()}
     >
@@ -53,15 +55,25 @@ function DateField({
         {label}
       </span>
       <input
+        type="text"
+        inputMode="numeric"
+        placeholder="dd/mm/aaaa"
+        value={text}
+        onChange={(event) => handleChange(event.target.value)}
+        onBlur={handleBlur}
+        className="w-full bg-transparent text-lg font-semibold text-slate-800 outline-none"
+      />
+      {/* Input nativo escondido: só serve pra abrir o calendário visual ao clicar no card. */}
+      <input
         ref={inputRef}
         type="date"
-        lang="pt-BR"
+        tabIndex={-1}
+        aria-hidden
         value={value ?? ""}
         min={min}
         onChange={(event) => onChange(event.target.value || null)}
-        className="w-full bg-transparent text-lg font-semibold text-slate-800 outline-none [color-scheme:light]"
+        className="pointer-events-none absolute inset-0 opacity-0"
       />
-      <span className="text-xs text-slate-400">{value ? formatIsoDate(value) : "Selecione a data"}</span>
     </label>
   );
 }

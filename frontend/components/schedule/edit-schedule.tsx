@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, Trash2 } from "lucide-react";
 import { useSchedule } from "@/components/schedule/schedule-context";
 import { api, ApiError } from "@/lib/api";
+import { TimeInput } from "@/components/ui/time-input";
 
 const DAYS = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo"];
 const TIMES = [
@@ -214,34 +215,22 @@ export function EditSchedule({ id }: EditScheduleProps) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-2 block text-gray-700">Hora Início</label>
-              <select
+              <TimeInput
                 value={formData.startTime}
-                onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
+                onChange={(value) => setFormData({ ...formData, startTime: value })}
+                presets={TIMES}
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                required
-              >
-                {TIMES.map((time) => (
-                  <option key={time} value={time}>
-                    {time}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div>
               <label className="mb-2 block text-gray-700">Hora Fim</label>
-              <select
+              <TimeInput
                 value={formData.endTime}
-                onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
+                onChange={(value) => setFormData({ ...formData, endTime: value })}
+                presets={TIMES}
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                required
-              >
-                {TIMES.map((time) => (
-                  <option key={time} value={time}>
-                    {time}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           </div>
 

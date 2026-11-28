@@ -5,6 +5,8 @@ import { BookOpen, CalendarCheck, ClipboardCheck, Clock, GraduationCap, MapPin, 
 import { api, ApiError } from "@/lib/api";
 import { TeacherPicker, type PickerTeacher } from "@/components/calendar/teacher-picker";
 import { EVENT_TYPES, toHHMM, type EventType, type MeetingDTO } from "@/components/meetings/meeting-types";
+import { DateInput } from "@/components/ui/date-input";
+import { TimeInput } from "@/components/ui/time-input";
 
 interface Option {
   id: string;
@@ -274,10 +276,10 @@ export function EventDialog({ event, defaultDate, onClose, onSaved }: Props) {
           <div className="flex items-center gap-4">
             <Clock size={18} className="shrink-0 text-slate-400" />
             <div className="flex flex-wrap items-center gap-2">
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} disabled={lockPeople} aria-label="Data" className={inputClass} />
-              <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} disabled={lockPeople} aria-label="Início" className={inputClass} />
+              <DateInput value={date} onChange={setDate} disabled={lockPeople} aria-label="Data" className={inputClass} />
+              <TimeInput value={startTime} onChange={setStartTime} disabled={lockPeople} aria-label="Início" className={`${inputClass} w-20`} />
               <span className="text-slate-400">–</span>
-              <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} disabled={lockPeople} aria-label="Fim" className={inputClass} />
+              <TimeInput value={endTime} onChange={setEndTime} disabled={lockPeople} aria-label="Fim" className={`${inputClass} w-20`} />
             </div>
           </div>
 
@@ -360,11 +362,10 @@ export function EventDialog({ event, defaultDate, onClose, onSaved }: Props) {
                 <CalendarCheck size={18} className="shrink-0 text-slate-400" />
                 <label className="flex flex-1 flex-wrap items-center gap-2 text-sm text-slate-700">
                   Prazo da correção
-                  <input
-                    type="date"
+                  <DateInput
                     value={deadline}
+                    onChange={setDeadline}
                     min={date || undefined}
-                    onChange={(e) => setDeadline(e.target.value)}
                     aria-label="Prazo da correção"
                     className={inputClass}
                   />

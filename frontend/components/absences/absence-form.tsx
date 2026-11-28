@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Save } from "lucide-react";
 import { todayInSaoPaulo } from "@/lib/date";
+import { DateInput } from "@/components/ui/date-input";
 import { api, ApiError } from "@/lib/api";
 import { getSessionUser } from "@/lib/auth";
 import { DIA_LABELS, toHHMM, weekdayOf } from "./absence-types";
@@ -44,6 +45,11 @@ export function AbsenceForm() {
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+
+    if (!date) {
+      setError("Escolha a data da ausência.");
+      return;
+    }
 
     if (selected && weekdayOf(date) !== selected.diaSemana) {
       setError(`A data escolhida não é uma ${DIA_LABELS[selected.diaSemana]}.`);
@@ -97,14 +103,12 @@ export function AbsenceForm() {
 
             <div>
               <label className="mb-2 block text-gray-700">Data</label>
-              <input
-                type="date"
+              <DateInput
                 value={date}
                 min={today}
                 disabled={!selected}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={setDate}
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:bg-gray-100"
-                required
               />
               {selected && <p className="mt-1 text-xs text-gray-500">Escolha uma {DIA_LABELS[selected.diaSemana].toLowerCase()}.</p>}
             </div>

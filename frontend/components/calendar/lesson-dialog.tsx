@@ -5,6 +5,8 @@ import { CalendarDays, Clock, GraduationCap, MapPin, Tag, User, X } from "lucide
 import { TeacherPicker } from "@/components/calendar/teacher-picker";
 import { api, ApiError } from "@/lib/api";
 import { useSchedule, type ScheduleItem } from "@/components/schedule/schedule-context";
+import { DateInput } from "@/components/ui/date-input";
+import { TimeInput } from "@/components/ui/time-input";
 
 interface Teacher {
   id: string;
@@ -129,25 +131,16 @@ export function LessonDialog({ lesson, occurrence, onClose, onSaved }: Props) {
 
           <div className="flex items-center gap-4">
             <CalendarDays size={18} className="shrink-0 text-slate-400" />
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Data" className={inputClass} />
+            <DateInput value={date} onChange={setDate} aria-label="Data" className={inputClass} />
           </div>
           <p className="-mt-3 pl-9 text-xs text-slate-400">A alteração vale só para esta aula; as outras semanas não mudam.</p>
 
           <div className="flex items-start gap-4">
             <Clock size={18} className="mt-2.5 shrink-0 text-slate-400" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="time"
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
-                  aria-label="Início"
-                  autoFocus
-                  className={inputClass}
-                />
-                <span className="text-slate-400">–</span>
-                <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} aria-label="Fim" className={inputClass} />
-              </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <TimeInput value={startTime} onChange={setStartTime} aria-label="Início" autoFocus className={`${inputClass} w-20`} />
+              <span className="text-slate-400">–</span>
+              <TimeInput value={endTime} onChange={setEndTime} aria-label="Fim" className={`${inputClass} w-20`} />
             </div>
           </div>
 

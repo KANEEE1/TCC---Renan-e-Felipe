@@ -8,6 +8,7 @@ import { api, ApiError } from "@/lib/api";
 import { clearSession } from "@/lib/auth";
 import { eventTypeOf, toHHMM, type EventType, type MeetingDTO } from "@/components/meetings/meeting-types";
 import { HelpButton } from "@/components/ui/help-button";
+import { IntroVideo } from "@/components/dashboard/intro-video";
 
 interface DashboardSummary {
   todayActivities: {
@@ -272,6 +273,7 @@ export function DashboardScreen() {
 
       {/* Respiro entre o bloco azul e as seções abaixo. */}
       <div className="pt-6">
+      <IntroVideo />
       {userRole === "gestão" && (
         <div className="mb-5 px-4">
           <div className="mb-2 flex items-center gap-2">

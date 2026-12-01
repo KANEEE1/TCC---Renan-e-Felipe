@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, Calendar, ChevronLeft, ChevronRight, Clock, Users } from "lucide-react";
@@ -52,7 +52,12 @@ function calcHours(items: ScheduleItem[]): number {
 export function TeacherScheduleView() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { schedules, loading } = useSchedule();
+  const { schedules, loading, refresh } = useSchedule();
+
+  // Busca as aulas de novo ao abrir a tela: o contexto do layout não é recarregado ao navegar.
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   const allTeachers = useMemo(() => {
     const names = new Set(schedules.map((s) => s.teacher));

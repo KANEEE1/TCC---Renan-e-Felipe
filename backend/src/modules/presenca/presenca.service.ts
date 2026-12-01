@@ -83,7 +83,8 @@ export class PresencaService {
 
   private async consolidarEventos(turmaIds?: string[]) {
     const hoje = todayInSaoPaulo(agora());
-    // Só eventos sem nenhum registro dos últimos 60 dias (o que ficou para trás disso não é mais consolidado).
+    // Só eventos sem nenhum registro dos últimos 60 dias (o que ficou para trás disso não é mais consolidado), além dos
+    // criados nos últimos 60 dias para um dia já passado, qualquer que seja a data deles.
     const de = new Date(parseDateOnly(hoje).getTime() - 60 * 24 * 60 * 60 * 1000);
     const eventos = await this.presencaRepository.listEventosForConsolidation(de, parseDateOnly(hoje), turmaIds);
     if (eventos.length === 0) return;
@@ -92,8 +93,7 @@ export class PresencaService {
     for (const evento of eventos) {
       const data = isoDate(evento.data);
       if (data === hoje) continue;
-      // Evento criado depois do dia dele: ninguém chegou a poder registrar, então não consolida.
-      if (todayInSaoPaulo(evento.createdAt) > data) continue;
+      // Inclui o evento marcado depois do dia dele (aula registrada no passado): todos os matriculados ficam presentes.
       // Só alunos com matrícula vigente na data.
       for (const [alunoId, turmaId] of turmaPorAluno(evento.turmas, data)) {
         rows.push({ alunoId, reuniaoId: evento.id, turmaId, data: evento.data, presente: true, automatica: true });

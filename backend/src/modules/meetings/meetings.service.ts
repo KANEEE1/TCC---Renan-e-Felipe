@@ -99,7 +99,6 @@ export class MeetingsService {
       throw new HttpError(400, "Só o simulado tem corretores, prazo da correção e pontuação máxima");
     }
     await this.assertPresenca(input.tipo, input.exigePresenca ?? false, convidadoIds, turmas, input.semProfessores);
-    if (input.exigePresenca) this.assertComecaNoFuturo(isoDate(input.data), input.horarioInicio);
     const semProfessores = await this.resolveSemProfessores(convidadoIds, input.semProfessores ?? false);
 
     const meeting = await this.meetingsRepository.create({ ...fields, semProfessores }, actor.id, convidadoIds, turmas, corretores);
@@ -157,13 +156,6 @@ export class MeetingsService {
     const exigePresenca = input.exigePresenca ?? current.exigePresenca;
     await this.assertPresenca(input.tipo ?? current.tipo, exigePresenca, participantesFinais, turmasFinais, input.semProfessores);
     await this.assertPresencaEditavel(current, input, participantesFinais, turmasFinais);
-    // Ligar a presença ou remarcar uma aula com presença: o início tem de ser futuro (editar outros campos não revalida).
-    const remarcadaAgora =
-      (input.data !== undefined && isoDate(input.data) !== isoDate(current.data)) ||
-      (input.horarioInicio !== undefined && input.horarioInicio !== formatTimeHHMM(current.horarioInicio));
-    if (exigePresenca && (!current.exigePresenca || remarcadaAgora)) {
-      this.assertComecaNoFuturo(input.data ? isoDate(input.data) : isoDate(current.data), input.horarioInicio ?? formatTimeHHMM(current.horarioInicio));
-    }
     fields.semProfessores = await this.resolveSemProfessores(participantesFinais, input.semProfessores ?? current.semProfessores);
     const corretoresFinais = await this.resolveSimulado(current, input, fields, turmasFinais, corretorIds);
 
@@ -310,10 +302,6 @@ export class MeetingsService {
       throw new HttpError(400, "Uma aula com presença precisa de exatamente um professor, e ninguém mais como participante");
     }
     if (turmaIds.length === 0) throw new HttpError(400, "Uma aula com presença precisa de ao menos uma turma");
-  }
-
-  private assertComecaNoFuturo(data: string, horarioInicio: string) {
-    if (jaComecou({ data, horarioInicio }, agora())) throw new HttpError(400, "Uma aula com presença precisa começar no futuro");
   }
 
   // Presença, professor, turmas (e data/horário, dos quais a janela depende) ficam travados quando a aula começa.

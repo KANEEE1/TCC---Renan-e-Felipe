@@ -57,12 +57,12 @@ const payloadDe = (ctx: Ctx, extra: Record<string, unknown> = {}) => ({
 });
 
 // Direto no banco, para controlar createdAt.
-async function criarEvento(ctx: Ctx, extra: { createdAt?: Date; turmaIds?: string[] } = {}) {
+async function criarEvento(ctx: Ctx, extra: { createdAt?: Date; turmaIds?: string[]; data?: string } = {}) {
   return prisma.reuniao.create({
     data: {
       titulo: "Aula extra",
       tipo: "AULA",
-      data: new Date("2026-10-28"),
+      data: new Date(extra.data ?? "2026-10-28"),
       horarioInicio: new Date("1970-01-01T08:00:00Z"),
       horarioFim: new Date("1970-01-01T10:00:00Z"),
       disciplinaId: ctx.disciplina.id,
@@ -128,22 +128,21 @@ describe("aula comum com presença", () => {
       expect(religada.body.exigePresenca).toBe(true);
     });
 
-    it("requires an attendance class to start in the future, on create and when rescheduled", async () => {
+    it("allows an attendance class that already started, on create and when rescheduled", async () => {
       const ctx = await setup();
+      // Hoje, com o início já passado: a chamada fica aberta até o fim do dia, como numa aula marcada antes.
       setNow(QUARTA_0830);
-      const past = await request(app).post("/meetings").set(ctx.gestorHeader).send(payloadDe(ctx));
-      expect(past.status).toBe(400);
-      expect(past.body.message).toBe("Uma aula com presença precisa começar no futuro");
-      // Sem presença, o passado continua permitido.
-      expect((await request(app).post("/meetings").set(ctx.gestorHeader).send(payloadDe(ctx, { exigePresenca: false }))).status).toBe(201);
+      const hoje = await request(app).post("/meetings").set(ctx.gestorHeader).send(payloadDe(ctx));
+      expect(hoje.status).toBe(201);
+      const today = (await request(app).get("/attendance/today").set(asTeacher(ctx.prof.id))).body;
+      expect(today.find((a: any) => a.eventoId === hoje.body.id)).toMatchObject({ status: "ABERTA", podeRegistrar: true });
+      expect((await mark(asTeacher(ctx.prof.id), { eventoId: hoje.body.id, entries: [{ alunoId: ctx.a1.id, presente: false }] })).status).toBe(201);
+      // Num dia anterior: também é aceita (a presença é consolidada para todos).
+      expect((await request(app).post("/meetings").set(ctx.gestorHeader).send(payloadDe(ctx, { data: "2026-10-27" }))).status).toBe(201);
 
       setNow(ANTES);
       const { body } = await request(app).post("/meetings").set(ctx.gestorHeader).send(payloadDe(ctx));
-      const put = (data: object) => request(app).put(`/meetings/${body.id}`).set(ctx.gestorHeader).send(data);
-      expect((await put({ data: "2026-10-26" })).status).toBe(400);
-      expect((await put({ data: "2026-10-27", horarioInicio: "10:00", horarioFim: "11:00" })).status).toBe(200);
-      expect((await put({ data: "2026-10-27", horarioInicio: "11:00", horarioFim: "12:00" })).status).toBe(200);
-      expect((await put({ horarioInicio: "07:00", horarioFim: "09:00", data: "2026-10-27" })).status).toBe(400);
+      expect((await request(app).put(`/meetings/${body.id}`).set(ctx.gestorHeader).send({ data: "2026-10-26" })).status).toBe(200);
     });
 
     it("locks attendance, teacher and classes once the class starts (but accepts an unchanged payload)", async () => {
@@ -321,7 +320,7 @@ describe("aula comum com presença", () => {
       expect(rows.find((r) => r.alunoId === ctx.b1.id)?.turmaId).toBe(ctx.turmaB.id);
     });
 
-    it("does not consolidate over a teacher's registration nor an event created after its day", async () => {
+    it("does not consolidate over a teacher's registration, but consolidates an event created after its day", async () => {
       const ctx = await setup();
       const marcado = await criarEvento(ctx);
       // Criado no dia, depois do fim: ainda dava para registrar até o fim do dia, então consolida.
@@ -334,7 +333,20 @@ describe("aula comum com presença", () => {
       expect(await prisma.presenca.count({ where: { reuniaoId: marcado.id } })).toBe(3);
       expect(await prisma.presenca.count({ where: { reuniaoId: marcado.id, automatica: true } })).toBe(0);
       expect(await prisma.presenca.count({ where: { reuniaoId: mesmoDia.id, automatica: true } })).toBe(3);
-      expect(await prisma.presenca.count({ where: { reuniaoId: diaSeguinte.id } })).toBe(0);
+      // Aula registrada no passado: todos os matriculados na data ficam presentes.
+      expect(await prisma.presenca.count({ where: { reuniaoId: diaSeguinte.id, automatica: true, presente: true } })).toBe(3);
+    });
+
+    it("consolidates a past class created recently even when its date is older than 60 days", async () => {
+      const ctx = await setup();
+      const antigo = await ctx.matricular("Antigo", ctx.turmaA.id, "2026-06-01T12:00:00Z");
+      const evento = await criarEvento(ctx, { data: "2026-07-01", createdAt: new Date("2026-10-29T12:00:00Z") });
+      setNow("2026-10-29T15:00:00Z");
+      await request(app).get(`/attendance/report/${ctx.a1.id}`);
+      // Só quem já estava matriculado em 01/07 conta.
+      const rows = await prisma.presenca.findMany({ where: { reuniaoId: evento.id } });
+      expect(rows.map((r) => r.alunoId)).toEqual([antigo.id]);
+      expect(rows[0]).toMatchObject({ presente: true, automatica: true });
     });
 
     it("counts event attendance in the class and student reports together with grid lessons", async () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { List, Plus } from "lucide-react";
 import { useSchedule } from "@/components/schedule/schedule-context";
@@ -15,7 +16,12 @@ const WEEK_DAYS = [
 ];
 
 export function ScheduleWeekly() {
-  const { schedules } = useSchedule();
+  const { schedules, refresh } = useSchedule();
+
+  // Busca as aulas de novo ao abrir a tela: o contexto do layout não é recarregado ao navegar.
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   const getScheduleForSlot = (dayIndex: number, time: string) => schedules.find((item) => item.day === dayIndex && item.startTime === time);
 

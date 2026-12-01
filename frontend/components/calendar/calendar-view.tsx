@@ -173,8 +173,14 @@ export function CalendarView() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { schedules, respondOccurrence } = useSchedule();
+  const { schedules, respondOccurrence, refresh } = useSchedule();
   const now = useNow();
+
+  // As aulas ficam num contexto do layout, que não é recarregado ao navegar. Buscar de novo ao abrir a agenda
+  // mostra as aulas criadas em outras telas (como a grade gerada pelo assistente) sem precisar recarregar a página.
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   // A agenda sempre abre na semana de hoje.
   const [viewMode, setViewMode] = useState<ViewMode>("week");

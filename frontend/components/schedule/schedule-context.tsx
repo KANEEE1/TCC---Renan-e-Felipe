@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 
 // Alteração de uma única data da aula semanal: cancelada, ou movida/alterada (data, horário e professor efetivos).
@@ -151,20 +151,27 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
   const [schedules, setSchedules] = useState<ScheduleItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const refresh = async () => {
+  // Número da busca mais recente: uma resposta que chega depois de outra mais nova é descartada, para uma lista
+  // antiga não sobrescrever a atual.
+  const latestRequest = useRef(0);
+
+  // Estável (useCallback): as telas que mostram aulas chamam ao abrir, num useEffect que depende dela.
+  const refresh = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
     try {
       const aulas = await api.get<AulaDTO[]>("/schedule/weekly");
+      if (request !== latestRequest.current) return;
       const colors = colorsBySubject(aulas);
       setSchedules(aulas.map((aula) => fromAula(aula, colors.get(aula.disciplina.id) ?? COLORS[0])));
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     refresh();
-  }, []);
+  }, [refresh]);
 
   const addSchedule = async (item: Omit<ScheduleItem, "id" | "duration" | "color" | "excecoes" | "indisponibilidades">) => {
     await api.post("/schedule", {

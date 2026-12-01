@@ -146,7 +146,13 @@ export class PresencaRepository {
   // Eventos com presença entre `de` e `ate` (datas) que ainda não têm nenhum registro, com os matriculados das turmas.
   listEventosForConsolidation(de: Date, ate: Date, turmaIds?: string[]) {
     return this.prisma.reuniao.findMany({
-      where: { exigePresenca: true, data: { gte: de, lte: ate }, presencas: { none: {} }, ...(turmaIds ? { turmas: { some: { id: { in: turmaIds } } } } : {}) },
+      where: {
+        exigePresenca: true,
+        // Do período recente, ou criado no período recente para uma data mais antiga (aula registrada no passado).
+        OR: [{ data: { gte: de, lte: ate } }, { data: { lt: de }, createdAt: { gte: de } }],
+        presencas: { none: {} },
+        ...(turmaIds ? { turmas: { some: { id: { in: turmaIds } } } } : {})
+      },
       select: {
         id: true,
         data: true,

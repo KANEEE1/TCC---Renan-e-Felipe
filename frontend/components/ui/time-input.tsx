@@ -45,10 +45,27 @@ function formatDigits(digits: string) {
 }
 
 function toTime(digits: string) {
-  const padded = digits.padEnd(4, "0");
+  // Um dígito só é a hora (9 vira 09:00); dois ou três são completados com zeros à direita (14 → 14:00, 143 → 14:30).
+  const padded = (digits.length === 1 ? `0${digits}` : digits).padEnd(4, "0");
   const hh = Math.min(23, parseInt(padded.slice(0, 2), 10));
   const mm = Math.min(59, parseInt(padded.slice(2, 4), 10));
   return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+}
+
+// Posições dos dígitos em "HH:MM" (a 2 é o ":").
+const DIGIT_SLOTS = [0, 1, 3, 4];
+const COMPLETE = /^\d{2}:\d{2}$/;
+
+function slotBefore(pos: number) {
+  return [...DIGIT_SLOTS].reverse().find((slot) => slot < pos) ?? 0;
+}
+
+function slotAtOrAfter(pos: number) {
+  return DIGIT_SLOTS.find((slot) => slot >= pos) ?? null;
+}
+
+function isValidTime(time: string) {
+  return COMPLETE.test(time) && Number(time.slice(0, 2)) <= 23 && Number(time.slice(3, 5)) <= 59;
 }
 
 // Input de horário digitado como texto, sempre 24h (ex.: 12:21), em vez do <input type="time">
@@ -63,6 +80,17 @@ export function TimeInput({ value, onChange, className = "", presets, disabled, 
   // O clique que dá foco ao campo seleciona o horário inteiro; o mouseup desse mesmo clique não pode desfazer a
   // seleção (o navegador moveria o cursor para onde o clique caiu).
   const focusingClick = useRef(false);
+  // Seleção antes da última edição: o evento de mudança só traz a seleção de depois.
+  const selection = useRef({ start: 0, end: 0 });
+
+  const rememberSelection = (input: HTMLInputElement) => {
+    selection.current = { start: input.selectionStart ?? 0, end: input.selectionEnd ?? 0 };
+  };
+
+  // Seleciona depois de o React aplicar o valor no campo (aplicar o valor move o cursor para o fim).
+  const selectLater = (start: number, end: number) => {
+    requestAnimationFrame(() => inputRef.current?.setSelectionRange(start, end));
+  };
 
   useEffect(() => setText(value), [value]);
 
@@ -109,6 +137,28 @@ export function TimeInput({ value, onChange, className = "", presets, disabled, 
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
+    // Apagar dentro de um horário completo não desloca os outros dígitos (14:00 viraria 10:0): o horário fica
+    // como estava e o dígito apagado fica selecionado, para o próximo dígito digitado entrar no lugar dele.
+    // Apagar o campo inteiro continua limpando.
+    if (COMPLETE.test(text) && raw.length > 0 && raw.length < text.length) {
+      const { start, end } = selection.current;
+      const without = (from: number, to: number) => text.slice(0, from) + text.slice(to);
+      let target: number | null = null;
+      if (end > start && raw === without(start, end)) {
+        // Um dígito já selecionado passa a seleção para o anterior; vários caracteres, para o primeiro deles.
+        target = end - start === 1 ? slotBefore(start) : (slotAtOrAfter(start) ?? 4);
+      } else if (end === start && start > 0 && raw === without(start - 1, start)) {
+        target = slotBefore(start); // Backspace
+      } else if (end === start && raw === without(start, start + 1)) {
+        target = slotAtOrAfter(start) ?? 4; // Delete
+      }
+      // Se não foi uma remoção (ex.: digitar por cima de uma parte selecionada), segue o tratamento normal.
+      if (target !== null) {
+        setText(text);
+        selectLater(target, target + 1);
+        return;
+      }
+    }
     let digits = raw.replace(/\D/g, "");
     if (digits.length > 4) {
       // O campo já estava completo e o cursor não estava no fim: recomeça a partir do que acabou de ser digitado,
@@ -136,6 +186,27 @@ export function TimeInput({ value, onChange, className = "", presets, disabled, 
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    rememberSelection(input);
+    const start = input.selectionStart ?? 0;
+    const end = input.selectionEnd ?? 0;
+    const allSelected = start === 0 && end === text.length;
+    // Num horário completo, o dígito digitado substitui o que está na posição do cursor (pulando o ":") e o
+    // cursor segue para o próximo dígito. Com tudo selecionado, o onChange recomeça o horário do zero.
+    if (/^\d$/.test(event.key) && COMPLETE.test(text) && !allSelected && !event.ctrlKey && !event.metaKey) {
+      const slot = slotAtOrAfter(start);
+      if (slot !== null) {
+        event.preventDefault();
+        const next = text.slice(0, slot) + event.key + text.slice(slot + 1);
+        setText(next);
+        // Um horário de passagem inválido (ex.: 24:00 ao trocar a dezena da hora) só é corrigido ao sair do campo.
+        if (isValidTime(next)) onChange(next);
+        const following = slotAtOrAfter(slot + 1);
+        if (following === null) selectLater(next.length, next.length);
+        else selectLater(following, following + 1);
+        return;
+      }
+    }
     if (!presets) return;
     if (event.key === "ArrowDown") setOpen(true);
     if ((event.key === "Escape" || event.key === "Enter") && open) {
@@ -173,6 +244,7 @@ export function TimeInput({ value, onChange, className = "", presets, disabled, 
         onFocus={(event) => event.currentTarget.select()}
         onClick={() => presets && !disabled && setOpen(true)}
         onKeyDown={handleKeyDown}
+        onSelect={(event) => rememberSelection(event.currentTarget)}
         onBlur={handleBlur}
         className={className}
         {...rest}

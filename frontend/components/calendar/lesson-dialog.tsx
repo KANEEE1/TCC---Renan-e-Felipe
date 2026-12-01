@@ -6,7 +6,7 @@ import { TeacherPicker } from "@/components/calendar/teacher-picker";
 import { api, ApiError } from "@/lib/api";
 import { useSchedule, type ScheduleItem } from "@/components/schedule/schedule-context";
 import { DateInput } from "@/components/ui/date-input";
-import { TimeInput } from "@/components/ui/time-input";
+import { endKeepingDuration, HALF_HOUR_TIMES, TimeInput } from "@/components/ui/time-input";
 
 interface Teacher {
   id: string;
@@ -45,6 +45,11 @@ export function LessonDialog({ lesson, occurrence, onClose, onSaved }: Props) {
   const [date, setDate] = useState(occurrence.data);
   const [startTime, setStartTime] = useState(occurrence.startTime);
   const [endTime, setEndTime] = useState(occurrence.endTime);
+  // Mudar o início leva o fim junto, mantendo a duração da aula.
+  const changeStart = (next: string) => {
+    if (next && next !== startTime) setEndTime(endKeepingDuration(startTime, endTime, next));
+    setStartTime(next);
+  };
   const [teacherId, setTeacherId] = useState(occurrence.teacherId);
 
   const [teachers, setTeachers] = useState<Teacher[]>([]);
@@ -138,9 +143,16 @@ export function LessonDialog({ lesson, occurrence, onClose, onSaved }: Props) {
           <div className="flex items-start gap-4">
             <Clock size={18} className="mt-2.5 shrink-0 text-slate-400" />
             <div className="flex flex-wrap items-center gap-2">
-              <TimeInput value={startTime} onChange={setStartTime} aria-label="Início" autoFocus className={`${inputClass} w-20`} />
+              <TimeInput
+                value={startTime}
+                onChange={changeStart}
+                presets={HALF_HOUR_TIMES}
+                aria-label="Início"
+                autoFocus
+                className={`${inputClass} w-20`}
+              />
               <span className="text-slate-400">–</span>
-              <TimeInput value={endTime} onChange={setEndTime} aria-label="Fim" className={`${inputClass} w-20`} />
+              <TimeInput value={endTime} onChange={setEndTime} presets={HALF_HOUR_TIMES} aria-label="Fim" className={`${inputClass} w-20`} />
             </div>
           </div>
 

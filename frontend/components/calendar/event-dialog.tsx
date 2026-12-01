@@ -6,7 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import { TeacherPicker, type PickerTeacher } from "@/components/calendar/teacher-picker";
 import { EVENT_TYPES, toHHMM, type EventType, type MeetingDTO } from "@/components/meetings/meeting-types";
 import { DateInput } from "@/components/ui/date-input";
-import { TimeInput } from "@/components/ui/time-input";
+import { endKeepingDuration, HALF_HOUR_TIMES, TimeInput } from "@/components/ui/time-input";
 
 interface Option {
   id: string;
@@ -48,6 +48,11 @@ export function EventDialog({ event, defaultDate, onClose, onSaved }: Props) {
   const nextHour = Math.min(new Date().getHours() + 1, 22);
   const [startTime, setStartTime] = useState(event ? toHHMM(event.horarioInicio) : `${pad(nextHour)}:00`);
   const [endTime, setEndTime] = useState(event ? toHHMM(event.horarioFim) : `${pad(nextHour + 1)}:00`);
+  // Mudar o início leva o fim junto, mantendo a duração (como no Google Agenda).
+  const changeStart = (next: string) => {
+    if (next && next !== startTime) setEndTime(endKeepingDuration(startTime, endTime, next));
+    setStartTime(next);
+  };
   const [location, setLocation] = useState(event?.local ?? "");
   const [participantIds, setParticipantIds] = useState<string[]>(event?.participantes.map((p) => p.userId) ?? []);
   const [noTeachers, setNoTeachers] = useState(event?.semProfessores ?? false);
@@ -277,9 +282,23 @@ export function EventDialog({ event, defaultDate, onClose, onSaved }: Props) {
             <Clock size={18} className="shrink-0 text-slate-400" />
             <div className="flex flex-wrap items-center gap-2">
               <DateInput value={date} onChange={setDate} disabled={lockPeople} aria-label="Data" className={inputClass} />
-              <TimeInput value={startTime} onChange={setStartTime} disabled={lockPeople} aria-label="Início" className={`${inputClass} w-20`} />
+              <TimeInput
+                value={startTime}
+                onChange={changeStart}
+                presets={HALF_HOUR_TIMES}
+                disabled={lockPeople}
+                aria-label="Início"
+                className={`${inputClass} w-20`}
+              />
               <span className="text-slate-400">–</span>
-              <TimeInput value={endTime} onChange={setEndTime} disabled={lockPeople} aria-label="Fim" className={`${inputClass} w-20`} />
+              <TimeInput
+                value={endTime}
+                onChange={setEndTime}
+                presets={HALF_HOUR_TIMES}
+                disabled={lockPeople}
+                aria-label="Fim"
+                className={`${inputClass} w-20`}
+              />
             </div>
           </div>
 

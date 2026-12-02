@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Calendar, CheckCircle, TrendingUp, XCircle } from "lucide-react";
 import { api } from "@/lib/api";
+import { formatDateBr } from "@/lib/date";
 
 interface PresencaRecord {
   id: string;
@@ -136,7 +137,7 @@ export function AttendanceReport({ studentId }: { studentId: string }) {
               <div key={record.id} className={`flex items-center justify-between rounded-lg p-3 ${record.presente ? "bg-green-50" : "bg-red-50"}`}>
                 <div className="flex-1">
                   <div className="text-sm text-gray-800">{(record.aula?.disciplina ?? record.reuniao?.disciplina)?.nome ?? record.reuniao?.titulo ?? "Aula"}</div>
-                  <div className="text-xs text-gray-600">{new Date(record.data).toLocaleDateString("pt-BR")}</div>
+                  <div className="text-xs text-gray-600">{formatDateBr(record.data)}</div>
                 </div>
                 <div className={`flex items-center ${record.presente ? "text-green-600" : "text-red-600"}`}>
                   {record.presente ? <CheckCircle size={16} className="mr-1" /> : <XCircle size={16} className="mr-1" />}

@@ -66,6 +66,17 @@ export function DateInput({ value, onChange, min, max, className = "", disabled,
   const { text, handleChange, handleBlur } = useDateMask(value, onChange);
   const nativeRef = useRef<HTMLInputElement>(null);
 
+  // Abre o calendário nativo ao clicar no campo ou no ícone. Navegadores sem showPicker (ou que recusem a chamada)
+  // seguem só com a digitação, sem erro na tela.
+  const openPicker = () => {
+    if (disabled) return;
+    try {
+      nativeRef.current?.showPicker?.();
+    } catch {
+      // Sem calendário nativo: o campo continua aceitando a data digitada.
+    }
+  };
+
   return (
     <span className="relative inline-flex items-center gap-1">
       <input
@@ -75,6 +86,7 @@ export function DateInput({ value, onChange, min, max, className = "", disabled,
         value={text}
         disabled={disabled}
         onChange={(event) => handleChange(event.target.value)}
+        onClick={openPicker}
         onBlur={handleBlur}
         className={className}
         {...rest}
@@ -84,7 +96,7 @@ export function DateInput({ value, onChange, min, max, className = "", disabled,
         tabIndex={-1}
         disabled={disabled}
         aria-label="Abrir calendário"
-        onClick={() => nativeRef.current?.showPicker?.()}
+        onClick={openPicker}
         className="flex shrink-0 cursor-pointer items-center text-slate-400 transition-colors hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <CalendarDays size={16} />

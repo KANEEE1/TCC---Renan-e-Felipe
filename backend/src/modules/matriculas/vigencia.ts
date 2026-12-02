@@ -26,6 +26,15 @@ export const matriculaVigenciaSelect = {
   aluno: { select: { removidoEm: true } }
 } as const;
 
+// Data em que se olha a matrícula para um evento (simulado, aula com presença): a do próprio evento ou, se ele foi
+// registrado depois de acontecer, a do registro. Assim, um evento lançado com data passada conta quem já estava
+// matriculado ao ser lançado (ex.: alunos importados hoje num simulado de ontem), e um evento registrado com
+// antecedência continua não contando quem entrou na turma depois dele.
+export function dataDeReferencia(data: string, registradoEm: Date) {
+  const registro = todayInSaoPaulo(registradoEm);
+  return registro > data ? registro : data;
+}
+
 // Aluno matriculado em mais de uma turma do evento: conta uma vez, atribuído à primeira turma por nome (critério determinístico).
 // As turmas devem vir ordenadas por nome. Devolve alunoId -> turmaId.
 export function turmaPorAluno(turmas: { id: string; matriculas: MatriculaComData[] }[], data: string) {

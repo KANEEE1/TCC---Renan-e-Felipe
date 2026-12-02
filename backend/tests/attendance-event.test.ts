@@ -326,6 +326,8 @@ describe("aula comum com presença", () => {
       // Criado no dia, depois do fim: ainda dava para registrar até o fim do dia, então consolida.
       const mesmoDia = await criarEvento(ctx, { createdAt: new Date("2026-10-28T14:00:00Z") });
       const diaSeguinte = await criarEvento(ctx, { createdAt: new Date("2026-10-29T12:00:00Z") });
+      // Matriculado em 29/10 (depois da aula, antes do registro da aula do dia seguinte).
+      const leo = await ctx.matricular("Leo", ctx.turmaA.id, "2026-10-29T11:00:00Z");
       setNow(QUARTA_0830);
       await mark(asTeacher(ctx.prof.id), { eventoId: marcado.id, entries: [{ alunoId: ctx.a1.id, presente: false }] });
       setNow("2026-10-29T15:00:00Z");
@@ -333,8 +335,11 @@ describe("aula comum com presença", () => {
       expect(await prisma.presenca.count({ where: { reuniaoId: marcado.id } })).toBe(3);
       expect(await prisma.presenca.count({ where: { reuniaoId: marcado.id, automatica: true } })).toBe(0);
       expect(await prisma.presenca.count({ where: { reuniaoId: mesmoDia.id, automatica: true } })).toBe(3);
-      // Aula registrada no passado: todos os matriculados na data ficam presentes.
-      expect(await prisma.presenca.count({ where: { reuniaoId: diaSeguinte.id, automatica: true, presente: true } })).toBe(3);
+      // Aula registrada no passado: todos os matriculados até o registro ficam presentes, inclusive quem entrou depois
+      // da data da aula (Leo); nas aulas registradas até o dia delas, ele não conta.
+      expect(await prisma.presenca.count({ where: { reuniaoId: diaSeguinte.id, automatica: true, presente: true } })).toBe(4);
+      expect(await prisma.presenca.count({ where: { reuniaoId: diaSeguinte.id, alunoId: leo.id } })).toBe(1);
+      expect(await prisma.presenca.count({ where: { alunoId: leo.id, reuniaoId: { in: [marcado.id, mesmoDia.id] } } })).toBe(0);
     });
 
     it("consolidates a past class created recently even when its date is older than 60 days", async () => {
@@ -343,10 +348,10 @@ describe("aula comum com presença", () => {
       const evento = await criarEvento(ctx, { data: "2026-07-01", createdAt: new Date("2026-10-29T12:00:00Z") });
       setNow("2026-10-29T15:00:00Z");
       await request(app).get(`/attendance/report/${ctx.a1.id}`);
-      // Só quem já estava matriculado em 01/07 conta.
+      // Registrada em 29/10 para 01/07: contam os matriculados até o registro, não só os de 01/07.
       const rows = await prisma.presenca.findMany({ where: { reuniaoId: evento.id } });
-      expect(rows.map((r) => r.alunoId)).toEqual([antigo.id]);
-      expect(rows[0]).toMatchObject({ presente: true, automatica: true });
+      expect(rows.map((r) => r.alunoId).sort()).toEqual([antigo.id, ctx.a1.id, ctx.a2.id, ctx.b1.id].sort());
+      expect(rows.every((r) => r.presente && r.automatica)).toBe(true);
     });
 
     it("counts event attendance in the class and student reports together with grid lessons", async () => {

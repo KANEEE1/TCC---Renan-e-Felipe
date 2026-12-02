@@ -2,7 +2,7 @@ import type { Actor } from "../../shared/auth.js";
 import { agora } from "../../shared/clock.js";
 import { HttpError } from "../../shared/http.js";
 import { diaSemanaOfDateOnly, formatTimeHHMM, parseDateOnly, timeOfDayInSaoPaulo, todayInSaoPaulo } from "../../shared/time.js";
-import { matriculaVigente, turmaPorAluno } from "../matriculas/vigencia.js";
+import { dataDeReferencia, matriculaVigente, turmaPorAluno } from "../matriculas/vigencia.js";
 import type { GradeHorariaRepository } from "../grade-horaria/grade-horaria.repository.js";
 import { dataNoPeriodo, gerarOcorrencias, isoDate, type Ocorrencia } from "../grade-horaria/ocorrencias.js";
 import type { AttendanceSummaryQuery, MarkAttendanceInput } from "./presenca.schemas.js";
@@ -94,8 +94,8 @@ export class PresencaService {
       const data = isoDate(evento.data);
       if (data === hoje) continue;
       // Inclui o evento marcado depois do dia dele (aula registrada no passado): todos os matriculados ficam presentes.
-      // Só alunos com matrícula vigente na data.
-      for (const [alunoId, turmaId] of turmaPorAluno(evento.turmas, data)) {
+      // Só alunos com matrícula vigente na data de referência (a da aula ou, se registrada depois, a do registro).
+      for (const [alunoId, turmaId] of turmaPorAluno(evento.turmas, dataDeReferencia(data, evento.createdAt))) {
         rows.push({ alunoId, reuniaoId: evento.id, turmaId, data: evento.data, presente: true, automatica: true });
       }
     }

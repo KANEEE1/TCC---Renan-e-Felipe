@@ -281,6 +281,25 @@ describe("simulados", () => {
       expect(turmaB.alunos.map((a: any) => a.nome)).toEqual(["Caio"]);
       expect((await request(app).get("/simulados").set(asTeacher(ctx.profC.id))).body[0]).toMatchObject({ media: 60, lancados: 4, total: 4 });
     });
+
+    it("a simulado registered after its date counts who was enrolled by the registration, also for automatic zeros", async () => {
+      const ctx = await setup();
+      // Lançado em 09/11 para 07/11: Eva (matriculada em 08/11) entra; quem entra depois do registro, não.
+      setNow("2026-11-09T12:00:00Z");
+      const id = await criarSimulado(ctx);
+      const fabi = await prisma.aluno.create({ data: { nome: "Fabi" } });
+      await prisma.matricula.create({ data: { alunoId: fabi.id, turmaId: ctx.turmaA.id, dataMatricula: new Date("2026-11-10T12:00:00Z") } });
+
+      const body = await detalhe(ctx, id);
+      expect(alunoNoDetalhe(body, ctx.eva.id)).toBeDefined();
+      expect(alunoNoDetalhe(body, fabi.id)).toBeUndefined();
+      expect((await request(app).get("/simulados").set(ctx.gestorHeader)).body[0]).toMatchObject({ lancados: 0, total: 5 });
+
+      setNow(VENCIDO);
+      await request(app).get("/simulados").set(ctx.gestorHeader);
+      const zeros = await prisma.notaSimulado.findMany({ where: { reuniaoId: id, automatica: true } });
+      expect(zeros.map((z) => z.alunoId).sort()).toEqual([ctx.ana.id, ctx.bia.id, ctx.gabi.id, ctx.caio.id, ctx.eva.id].sort());
+    });
   });
 
   describe("avisos e prazo", () => {

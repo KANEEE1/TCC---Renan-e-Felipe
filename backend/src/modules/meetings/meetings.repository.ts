@@ -1,5 +1,6 @@
 import type { PrismaClient, StatusParticipacao } from "@prisma/client";
 import { parseTimeToDate } from "../../shared/time.js";
+import { agora } from "../../shared/clock.js";
 import { criarAvisoRetirada, removerAvisosRetirada } from "../avisos/avisos-professor.db.js";
 import type { CreateMeetingInput, UpdateMeetingInput } from "./meetings.schemas.js";
 
@@ -94,6 +95,8 @@ export class MeetingsRepository {
         horarioInicio: parseTimeToDate(data.horarioInicio),
         horarioFim: parseTimeToDate(data.horarioFim),
         criadoPorId,
+        // A data de registro entra nas regras de matrícula (dataDeReferencia), então vem do mesmo relógio que elas.
+        createdAt: agora(),
         // Quem cria e se inclui no evento já fica confirmado; os demais começam pendentes.
         participacoes: {
           create: convidadoIds.map((userId) => ({ userId, status: userId === criadoPorId ? "CONFIRMADO" : "PENDENTE" }))

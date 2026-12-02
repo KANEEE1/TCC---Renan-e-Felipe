@@ -10,6 +10,7 @@ const simuladoSelect = {
   id: true,
   titulo: true,
   data: true,
+  createdAt: true,
   horarioInicio: true,
   horarioFim: true,
   local: true,
@@ -118,6 +119,7 @@ export class SimuladosRepository {
       select: {
         id: true,
         data: true,
+        createdAt: true,
         turmas: { select: { id: true, matriculas: matriculasAtivas }, orderBy: { nome: "asc" } },
         notasSimulado: { select: { alunoId: true } }
       }

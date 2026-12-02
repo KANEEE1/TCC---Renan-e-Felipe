@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CheckCircle } from "lucide-react";
 import { api } from "@/lib/api";
+import { formatDateBr, todayInSaoPaulo } from "@/lib/date";
 
 export interface TodayItem {
   // "AULA": aula da grade; "EVENTO": aula comum (evento) que exige presença. Em EVENTO, aula.id é o id do evento.
@@ -54,7 +55,9 @@ export function AttendanceList() {
     api.get<PresencaDTO[]>("/attendance").then(setAllPresences).catch(() => setAllPresences([]));
   }, []);
 
-  const todayDateStr = new Date().toISOString().slice(0, 10);
+  // "Hoje" no fuso de São Paulo, como no servidor: em UTC, depois das 21h já seria o dia seguinte e a aula de hoje
+  // iria para as recentes.
+  const todayDateStr = todayInSaoPaulo();
 
   const recentClasses = useMemo(() => {
     const groups = new Map<string, { subject: string; classes: Set<string>; date: string; present: number; total: number }>();
@@ -195,7 +198,7 @@ export function AttendanceList() {
                     <div>
                       <p className="text-sm text-slate-800">{cls.subject}</p>
                       <p className="mt-0.5 text-xs text-slate-400">
-                        {cls.class} · {new Date(cls.date).toLocaleDateString("pt-BR")}
+                        {cls.class} · {formatDateBr(cls.date)}
                       </p>
                     </div>
                     <div className="text-right">

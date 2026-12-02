@@ -4,7 +4,7 @@ import { agora } from "../../shared/clock.js";
 import { HttpError } from "../../shared/http.js";
 import { formatTimeHHMM, parseDateOnly, timeOfDayInSaoPaulo, todayInSaoPaulo } from "../../shared/time.js";
 import { isoDate } from "../grade-horaria/ocorrencias.js";
-import { turmaPorAluno } from "../matriculas/vigencia.js";
+import { dataDeReferencia, turmaPorAluno } from "../matriculas/vigencia.js";
 import type { LancarNotasInput } from "./simulados.schemas.js";
 import type { SimuladoRow, SimuladosRepository } from "./simulados.repository.js";
 
@@ -63,13 +63,14 @@ function estadoDe(s: SimuladoRow, now: Date): EstadoSimulado {
   return terminou(s, now) ? "EM_CORRECAO" : "AGENDADO";
 }
 
-// Alunos das turmas com matrícula vigente na data, mais quem já tem nota (o histórico não some se a matrícula mudar ou
+// Alunos das turmas com matrícula vigente na data de referência (a do simulado ou, se lançado depois, a do registro),
+// mais quem já tem nota (o histórico não some se a matrícula mudar ou
 // o aluno for removido; removidos só chegam por aqui).
 function alunosDoSimulado(s: SimuladoRow) {
   const nomes = new Map<string, string>();
   for (const turma of s.turmas) for (const m of turma.matriculas) nomes.set(m.alunoId, m.aluno.nome);
   const alunos = new Map<string, AlunoDoSimulado>();
-  for (const [alunoId, turmaId] of turmaPorAluno(s.turmas, isoDate(s.data))) {
+  for (const [alunoId, turmaId] of turmaPorAluno(s.turmas, dataDeReferencia(isoDate(s.data), s.createdAt))) {
     alunos.set(alunoId, { alunoId, nome: nomes.get(alunoId) ?? "", turmaId, removido: false });
   }
   for (const nota of s.notasSimulado) {
@@ -108,7 +109,7 @@ export class SimuladosService {
     const vencidos = await this.simuladosRepository.listPrazosVencidos(hoje);
     for (const s of vencidos) {
       const comNota = new Set(s.notasSimulado.map((nota) => nota.alunoId));
-      const zeros = [...turmaPorAluno(s.turmas, isoDate(s.data))]
+      const zeros = [...turmaPorAluno(s.turmas, dataDeReferencia(isoDate(s.data), s.createdAt))]
         .filter(([alunoId]) => !comNota.has(alunoId))
         .map(([alunoId, turmaId]) => ({ alunoId, turmaId }));
       await this.simuladosRepository.encerrar(s.id, hoje, now, zeros);

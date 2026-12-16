@@ -75,7 +75,7 @@ A API fica em http://localhost:3333.
 
 ## Testes
 
-Com o banco de dados no ar, rode os testes do backend:
+Depois de concluir os passos 1 a 4, e com o banco de dados no ar, rode os testes do backend:
 
 ```bash
 npm test -w backend

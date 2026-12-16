@@ -1,7 +1,10 @@
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../src/shared/prisma.js";
 import { app, createUser, loginAs, resetDb } from "./helpers.js";
+
+// Relógio antes dos eventos e prazos dos testes: o prazo da correção de um simulado não pode estar no passado.
+const AGORA = "2026-11-01T12:00:00Z";
 
 const payload = { titulo: "Evento", tipo: "REUNIAO", data: "2026-11-10", horarioInicio: "14:00", horarioFim: "16:00", semProfessores: true };
 
@@ -24,7 +27,10 @@ const unknownId = "00000000-0000-4000-8000-000000000000";
 describe("meetings (eventos)", () => {
   beforeEach(async () => {
     await resetDb();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(AGORA));
   });
+  afterEach(() => vi.useRealTimers());
 
   it("requires a token on every route", async () => {
     expect((await request(app).get("/meetings")).status).toBe(401);

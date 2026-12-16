@@ -4,8 +4,6 @@ Plataforma web de gestão administrativa e acadêmica para cursinhos populares, 
 
 O projeto é o Trabalho de Conclusão de Curso de Felipe Kaneshiro de Souza e Renan Ryu Kajihara no Bacharelado em Ciência da Computação do IME-USP, com orientação do Prof. Dr. Pedro Henrique Dias Valle.
 
-**[Assista ao vídeo de demonstração](https://www.youtube.com/watch?v=vUpum87uSV8)**
-
 ## Funcionalidades
 
 A plataforma tem dois perfis de acesso, gestão e professor.
